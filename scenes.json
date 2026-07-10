@@ -1,0 +1,71 @@
+{
+  "title": "รอบโลก: 5 มรดกโลก",
+  "subtitle": "ทัศนศึกษาเสมือน Virtual Field Trip",
+  "scenes": [
+    {
+      "id": "colosseum",
+      "nameTh": "โคลอสเซียม",
+      "nameEn": "Colosseum",
+      "location": "กรุงโรม อิตาลี",
+      "panorama": "assets/panoramas/colosseum-360.jpg",
+      "thumb": "assets/thumbs/colosseum-thumb.jpg",
+      "ambient": "assets/audio/colosseum-ambient.mp3",
+      "narration": "assets/audio/colosseum-narration.mp3",
+      "description": "โคลอสเซียมคือสนามกีฬากลางแจ้งที่ใหญ่ที่สุดของอาณาจักรโรมันโบราณ สร้างเสร็จราวคริสต์ศักราช 80 จุผู้ชมได้ประมาณห้าหมื่นคน ใช้จัดการต่อสู้ของกลาดิเอเตอร์และมหรสพขนาดใหญ่ ปัจจุบันเป็นส่วนหนึ่งของแหล่งมรดกโลกศูนย์กลางประวัติศาสตร์แห่งกรุงโรม",
+      "accent": "#b45309",
+      "next": "greatwall"
+    },
+    {
+      "id": "greatwall",
+      "nameTh": "กำแพงเมืองจีน (ด่านมู่เถียนยู่)",
+      "nameEn": "Great Wall of China (Mutianyu)",
+      "location": "ปักกิ่ง จีน",
+      "panorama": "assets/panoramas/greatwall-360.jpg",
+      "thumb": "assets/thumbs/greatwall-thumb.jpg",
+      "ambient": "assets/audio/greatwall-ambient.mp3",
+      "narration": "assets/audio/greatwall-narration.mp3",
+      "description": "ด่านมู่เถียนยู่เป็นส่วนหนึ่งของกำแพงเมืองจีนใกล้กรุงปักกิ่ง ได้รับการบูรณะครั้งใหญ่ในสมัยราชวงศ์หมิง กำแพงเมืองจีนทั้งระบบมีความยาวรวมกว่าสองหมื่นกิโลเมตร สร้างขึ้นเพื่อป้องกันการรุกรานจากทางเหนือ และได้รับการขึ้นทะเบียนเป็นมรดกโลกในปี พ.ศ. 2530",
+      "accent": "#15803d",
+      "next": "venice"
+    },
+    {
+      "id": "venice",
+      "nameTh": "จัตุรัสซานมาร์โก เวนิส",
+      "nameEn": "St Mark's Square, Venice",
+      "location": "เวนิส อิตาลี",
+      "panorama": "assets/panoramas/venice-360.jpg",
+      "thumb": "assets/thumbs/venice-thumb.jpg",
+      "ambient": "assets/audio/venice-ambient.mp3",
+      "narration": "assets/audio/venice-narration.mp3",
+      "description": "จัตุรัสซานมาร์โกคือหัวใจของนครเวนิส เมืองที่สร้างบนเกาะน้อยใหญ่กว่าหนึ่งร้อยเกาะกลางลากูน และใช้คลองแทนถนน โดดเด่นด้วยมหาวิหารซานมาร์โกและหอระฆังสูงตระหง่าน เวนิสและลากูนได้รับการขึ้นทะเบียนเป็นมรดกโลกในปี พ.ศ. 2530 ภาพที่เห็นคือบรรยากาศยามรุ่งอรุณ",
+      "accent": "#0e7490",
+      "next": "kyoto-nijo"
+    },
+    {
+      "id": "kyoto-nijo",
+      "nameTh": "สวนนิโนมารุ ปราสาทนิโจ",
+      "nameEn": "Ninomaru Garden, Nijo Castle",
+      "location": "เกียวโต ญี่ปุ่น",
+      "panorama": "assets/panoramas/kyoto-nijo-360.jpg",
+      "thumb": "assets/thumbs/kyoto-nijo-thumb.jpg",
+      "ambient": "assets/audio/kyoto-nijo-ambient.mp3",
+      "narration": "assets/audio/kyoto-nijo-narration.mp3",
+      "description": "สวนนิโนมารุตั้งอยู่ในปราสาทนิโจ นครเกียวโต ซึ่งโชกุนโทกูงาวะ อิเอยาสุ สร้างขึ้นเมื่อ พ.ศ. 2146 เป็นสวนญี่ปุ่นแบบดั้งเดิมที่จัดวางหิน สระน้ำ และต้นสนอย่างประณีต ปราสาทนิโจเป็นส่วนหนึ่งของมรดกโลกอนุสรณ์สถานทางประวัติศาสตร์แห่งเกียวโตโบราณ",
+      "accent": "#be123c",
+      "next": "vatican"
+    },
+    {
+      "id": "vatican",
+      "nameTh": "จัตุรัสเซนต์ปีเตอร์ วาติกัน",
+      "nameEn": "St Peter's Square, Vatican",
+      "location": "นครรัฐวาติกัน",
+      "panorama": "assets/panoramas/vatican-360.jpg",
+      "thumb": "assets/thumbs/vatican-thumb.jpg",
+      "ambient": "assets/audio/vatican-ambient.mp3",
+      "narration": "assets/audio/vatican-narration.mp3",
+      "description": "จัตุรัสเซนต์ปีเตอร์คือลานกว้างหน้ามหาวิหารเซนต์ปีเตอร์ในนครรัฐวาติกัน ออกแบบโดยจัน โลเรนโซ แบร์นีนี ในคริสต์ศตวรรษที่ 17 โอบล้อมด้วยแนวเสาหินโค้งรูปวงรี วาติกันเป็นประเทศที่เล็กที่สุดในโลกและได้รับการขึ้นทะเบียนเป็นมรดกโลกทั้งประเทศ ภาพที่เห็นคือบรรยากาศยามค่ำคืน",
+      "accent": "#6d28d9",
+      "next": "colosseum"
+    }
+  ]
+}

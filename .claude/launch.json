@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "vr-world-trip",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8360"],
+      "port": 8360
+    }
+  ]
+}

@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>รอบโลก: 5 มรดกโลก | ชมฉาก 360°</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; font-family: 'Sarabun', 'Leelawadee UI', sans-serif; }
+
+    /* ===== หน้ารอโหลด + ปุ่มเริ่มชม (ปลดล็อกเสียงด้วยการแตะครั้งแรก) ===== */
+    #overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(8, 15, 30, .92); color: #f1f5f9; text-align: center;
+    }
+    #overlay .card { max-width: 460px; margin: 16px; padding: 28px 32px;
+                     background: #1e293b; border-radius: 16px; border: 1px solid #334155; }
+    #overlay h1 { margin: 0 0 4px; font-size: 24px; color: #fbbf24; }
+    #overlay .en { color: #94a3b8; font-size: 15px; margin-bottom: 12px; }
+    #overlay p { line-height: 1.8; margin: 8px 0; font-size: 15px; }
+    .spinner {
+      width: 42px; height: 42px; margin: 14px auto 4px;
+      border: 4px solid #334155; border-top-color: #fbbf24;
+      border-radius: 50%; animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #startBtn {
+      display: none; margin-top: 14px; padding: 12px 32px; font-size: 18px;
+      font-family: inherit; font-weight: 700; cursor: pointer;
+      background: #fbbf24; color: #1c1917; border: 0; border-radius: 10px;
+    }
+
+    /* ===== แถบควบคุมมุมบน ===== */
+    #hud {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 999;
+      display: flex; gap: 8px; flex-wrap: wrap; pointer-events: none;
+    }
+    #hud > * { pointer-events: auto; }
+    .hud-btn, #placeName {
+      border: 0; border-radius: 999px; padding: 9px 16px; font-size: 15px;
+      font-family: inherit; font-weight: 600; cursor: pointer;
+      background: rgba(15, 23, 42, .82); color: #f1f5f9;
+      box-shadow: 0 2px 8px rgba(0,0,0,.35);
+    }
+    #placeName { cursor: default; color: #fbbf24; }
+    .hud-btn:active { transform: scale(.96); }
+  </style>
+</head>
+<body>
+
+<!-- ===== หน้ารอโหลด ===== -->
+<div id="overlay">
+  <div class="card">
+    <h1 id="ovTitle">กำลังโหลด…</h1>
+    <div class="en" id="ovEn"></div>
+    <div class="spinner" id="spinner"></div>
+    <p id="ovStatus">กำลังดาวน์โหลดภาพ 360°…</p>
+    <p style="color:#94a3b8">💻 คลิกลากหมุนมุมมอง • 📱 ลากนิ้ว/หมุนเครื่อง • 🥽 ปุ่ม "โหมด VR" บนแถบด้านบน</p>
+    <button id="startBtn">🎧 เริ่มชมพร้อมเสียงบรรยากาศ</button>
+    <p style="color:#64748b; font-size:13px; margin-top:14px">ผู้จัดทำ: อ.น้ำหนึ่ง (namneung@snru.ac.th)</p>
+  </div>
+</div>
+
+<!-- ===== แถบควบคุม ===== -->
+<div id="hud" style="display:none">
+  <span id="placeName"></span>
+  <button class="hud-btn" id="narrateBtn">🔊 ฟังคำบรรยาย</button>
+  <button class="hud-btn" id="ambientBtn">🔈 ปิดเสียงบรรยากาศ</button>
+  <button class="hud-btn" id="vrBtn">🥽 โหมด VR</button>
+  <button class="hud-btn" id="homeBtn">🏠 กลับเมนู</button>
+</div>
+
+<!-- เสียงบรรยากาศ (เล่นวนซ้ำหลังผู้ใช้แตะปุ่มเริ่ม เพราะเบราว์เซอร์บล็อก autoplay) -->
+<audio id="ambient" loop preload="auto"></audio>
+
+<a-scene id="scene" cursor="rayOrigin: mouse" raycaster="objects: .clickable"
+         loading-screen="enabled: false" renderer="colorManagement: true">
+
+  <a-sky id="sky" rotation="0 -90 0"></a-sky>
+
+  <a-entity id="cameraRig" position="0 1.6 0">
+    <a-camera look-controls="reverseMouseDrag: false" wasd-controls-enabled="false">
+      <!-- เคอร์เซอร์แบบจ้องค้าง (fuse) แสดงเฉพาะตอนเข้าโหมด VR -->
+      <a-entity id="gazeCursor" visible="false"
+                cursor="fuse: true; fuseTimeout: 1400"
+                raycaster="objects: .clickable; far: 30"
+                position="0 0 -1.2"
+                geometry="primitive: ring; radiusInner: 0.014; radiusOuter: 0.022"
+                material="color: #fbbf24; shader: flat"
+                animation__fusing="property: scale; startEvents: fusing; from: 1 1 1; to: 0.4 0.4 0.4; dur: 1400"
+                animation__reset="property: scale; startEvents: mouseleave; to: 1 1 1; dur: 150"></a-entity>
+    </a-camera>
+  </a-entity>
+
+  <!-- hotspot ทั้งหมดถูกสร้างด้วย JavaScript จากข้อมูลใน scenes.json -->
+  <a-entity id="hotspots"></a-entity>
+
+</a-scene>
+
+<script>
+/* ================== thai-panel : ป้ายข้อความภาษาไทยผ่าน canvas texture ==================
+   A-Frame ไม่รองรับฟอนต์ไทยโดยตรง จึงวาดข้อความลง canvas แล้วใช้เป็น texture
+   ตัดคำภาษาไทยด้วย Intl.Segmenter (th, granularity: word) */
+AFRAME.registerComponent('thai-panel', {
+  schema: {
+    title: { default: '' }, body: { default: '' },
+    width: { default: 1024 }, height: { default: 640 },
+    bg: { default: '#ffffff' }, fg: { default: '#1e293b' }, accent: { default: '#166534' },
+    titleSize: { default: 56 }, bodySize: { default: 40 },
+    padding: { default: 48 }, align: { default: 'left' },
+    vCenter: { default: false }   /* จัดข้อความกึ่งกลางแนวตั้ง (ใช้กับป้ายชื่อสั้น ๆ) */
+  },
+  init: function () {
+    this.canvas = document.createElement('canvas');
+    this.draw();
+    document.fonts.ready.then(() => this.draw());
+  },
+  update: function () { if (this.canvas) this.draw(); },
+  draw: function () {
+    const d = this.data, c = this.canvas, ctx = c.getContext('2d');
+    c.width = d.width; c.height = d.height;
+    ctx.fillStyle = d.bg; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.textBaseline = 'top';
+    const maxW = c.width - d.padding * 2;
+    const x = (d.align === 'center') ? c.width / 2 : d.padding;
+    ctx.textAlign = (d.align === 'center') ? 'center' : 'left';
+    let y = d.padding;
+    if (d.title) {
+      ctx.font = "bold " + d.titleSize + "px 'Sarabun','Leelawadee UI','Tahoma',sans-serif";
+      ctx.fillStyle = d.accent;
+      y = this.wrapText(ctx, d.title, x, y, maxW, d.titleSize * 1.35);
+      ctx.fillRect(d.padding, y + 4, maxW * 0.32, 6);
+      y += 34;
+    }
+    ctx.font = d.bodySize + "px 'Sarabun','Leelawadee UI','Tahoma',sans-serif";
+    ctx.fillStyle = d.fg;
+    if (d.vCenter && !d.title) {
+      /* วัดความสูงข้อความก่อน (dry run) แล้วเลื่อนจุดเริ่มให้อยู่กึ่งกลางแนวตั้ง */
+      let h = 0;
+      d.body.split('|').forEach((line) => {
+        h = this.wrapText(ctx, line.trim(), x, h, maxW, d.bodySize * 1.4, true) + 8;
+      });
+      y = Math.max(d.padding / 2, (c.height - h + d.bodySize * 0.35) / 2);
+    }
+    d.body.split('|').forEach((line) => {
+      y = this.wrapText(ctx, line.trim(), x, y, maxW, d.bodySize * 1.5) + 8;
+    });
+    this.applyTexture();
+  },
+  wrapText: function (ctx, text, x, y, maxW, lineH, dryRun) {
+    let words;
+    if (window.Intl && Intl.Segmenter) {
+      words = Array.from(new Intl.Segmenter('th', { granularity: 'word' }).segment(text), s => s.segment);
+    } else { words = text.split(''); }
+    let line = '';
+    for (const w of words) {
+      if (line && ctx.measureText(line + w).width > maxW) {
+        if (!dryRun) ctx.fillText(line, x, y);
+        y += lineH; line = w;
+      } else { line += w; }
+    }
+    if (line) { if (!dryRun) ctx.fillText(line, x, y); y += lineH; }
+    return y;
+  },
+  applyTexture: function () {
+    const mesh = this.el.getObject3D('mesh');
+    if (!mesh) {
+      this.el.addEventListener('object3dset', () => this.applyTexture(), { once: true });
+      return;
+    }
+    if (!this.texture) {
+      this.texture = new THREE.CanvasTexture(this.canvas);
+      this.texture.anisotropy = 8;
+    }
+    this.texture.needsUpdate = true;
+    mesh.material.map = this.texture;
+    mesh.material.color = new THREE.Color('#ffffff');
+    mesh.material.needsUpdate = true;
+  }
+});
+
+/* ================== icon-badge : ป้ายวงกลมพร้อมไอคอน/ภาพ 2 มิติ ==================
+   วาดวงกลมลง canvas: พื้นสี + ขอบขาว + ไอคอนอีโมจิ หรือภาพถ่ายตัดเป็นวงกลม
+   (ใช้กับ hotspot แทนลูกกลมเกลี้ยง ให้สื่อความหมายชัดเจนขึ้น) */
+AFRAME.registerComponent('icon-badge', {
+  schema: {
+    emoji: { default: '' },        /* ไอคอนอีโมจิ เช่น 📖 🏠 */
+    bg: { default: '#38bdf8' },    /* สีพื้นวงกลม */
+    img: { default: '' },          /* ถ้ากำหนด จะใช้ภาพถ่ายตัดวงกลมแทนพื้นสี */
+    play: { default: false }       /* ติดสัญลักษณ์ ▶ มุมล่างขวา (สำหรับปุ่มไปต่อ) */
+  },
+  init: function () {
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = this.canvas.height = 256;
+    if (this.data.img) {
+      this.photo = new Image();
+      this.photo.onload = () => this.draw();
+      this.photo.src = this.data.img;
+    }
+    this.draw();
+  },
+  draw: function () {
+    const d = this.data, c = this.canvas, ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 256, 256);
+
+    /* วงกลมพื้น (สีทึบ หรือภาพถ่ายแบบ clip) */
+    ctx.save();
+    ctx.beginPath(); ctx.arc(128, 128, 116, 0, Math.PI * 2); ctx.clip();
+    if (this.photo && this.photo.complete && this.photo.naturalWidth) {
+      /* วาดภาพแบบ cover ให้เต็มวงกลม */
+      const iw = this.photo.naturalWidth, ih = this.photo.naturalHeight;
+      const s = Math.max(256 / iw, 256 / ih);
+      ctx.drawImage(this.photo, (256 - iw * s) / 2, (256 - ih * s) / 2, iw * s, ih * s);
+      ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(0, 0, 256, 256);
+    } else {
+      const g = ctx.createRadialGradient(96, 88, 20, 128, 128, 150);
+      g.addColorStop(0, '#ffffff33'); g.addColorStop(1, '#00000022');
+      ctx.fillStyle = d.bg; ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+    }
+    ctx.restore();
+
+    /* ขอบวงแหวนสีขาว */
+    ctx.beginPath(); ctx.arc(128, 128, 116, 0, Math.PI * 2);
+    ctx.lineWidth = 12; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.stroke();
+
+    /* ไอคอนอีโมจิกลางวง */
+    if (d.emoji) {
+      ctx.font = '108px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(d.emoji, 128, 140);
+    }
+
+    /* สัญลักษณ์ ▶ มุมล่างขวา */
+    if (d.play) {
+      ctx.beginPath(); ctx.arc(192, 192, 40, 0, Math.PI * 2);
+      ctx.fillStyle = '#16a34a'; ctx.fill();
+      ctx.lineWidth = 7; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(180, 172); ctx.lineTo(180, 212); ctx.lineTo(214, 192); ctx.closePath();
+      ctx.fillStyle = '#ffffff'; ctx.fill();
+    }
+    this.applyTexture();
+  },
+  applyTexture: function () {
+    const mesh = this.el.getObject3D('mesh');
+    if (!mesh) {
+      this.el.addEventListener('object3dset', () => this.applyTexture(), { once: true });
+      return;
+    }
+    if (!this.texture) {
+      this.texture = new THREE.CanvasTexture(this.canvas);
+      this.texture.anisotropy = 8;
+    }
+    this.texture.needsUpdate = true;
+    mesh.material.map = this.texture;
+    mesh.material.transparent = true;      /* ให้ส่วนนอกวงกลมโปร่งใส */
+    mesh.material.color = new THREE.Color('#ffffff');
+    mesh.material.needsUpdate = true;
+  }
+});
+
+/* ================== hover-highlight : ขยายเมื่อชี้ ================== */
+AFRAME.registerComponent('hover-highlight', {
+  init: function () {
+    const el = this.el;
+    el.addEventListener('mouseenter', () => el.object3D.scale.set(1.15, 1.15, 1.15));
+    el.addEventListener('mouseleave', () => el.object3D.scale.set(1, 1, 1));
+  }
+});
+
+/* ================== โหลดข้อมูลฉากจาก scenes.json ================== */
+const params = new URLSearchParams(location.search);
+const sceneId = params.get('id');
+let scene = null, nextScene = null, narrationAudio = null, speaking = false;
+
+fetch('scenes.json')
+  .then(r => r.json())
+  .then(data => {
+    scene = data.scenes.find(s => s.id === sceneId) || data.scenes[0];
+    nextScene = data.scenes.find(s => s.id === scene.next);
+    setupScene();
+  })
+  .catch(() => {
+    document.getElementById('ovStatus').textContent =
+      'โหลด scenes.json ไม่สำเร็จ — ต้องเปิดผ่าน local server (เปิดแบบ file:// ไม่ได้)';
+  });
+
+function setupScene() {
+  document.title = scene.nameTh + ' | รอบโลก: 5 มรดกโลก';
+  document.getElementById('ovTitle').textContent = scene.nameTh;
+  document.getElementById('ovEn').textContent = scene.nameEn + ' — ' + scene.location;
+  document.getElementById('placeName').textContent = '📍 ' + scene.nameTh;
+
+  /* --- โหลดภาพ 360° แล้วค่อยแสดงปุ่มเริ่ม --- */
+  const sky = document.getElementById('sky');
+  sky.addEventListener('materialtextureloaded', onSkyLoaded, { once: true });
+  sky.setAttribute('src', scene.panorama);
+
+  document.getElementById('ambient').src = scene.ambient;
+  buildHotspots();
+}
+
+function onSkyLoaded() {
+  document.getElementById('spinner').style.display = 'none';
+  document.getElementById('ovStatus').textContent = 'โหลดเสร็จแล้ว พร้อมออกเดินทาง!';
+  document.getElementById('startBtn').style.display = 'inline-block';
+}
+
+/* --- ปุ่มเริ่มชม: ซ่อนหน้ารอโหลด + เริ่มเสียงบรรยากาศ (ต้องมาจากการแตะของผู้ใช้) --- */
+document.getElementById('startBtn').addEventListener('click', () => {
+  document.getElementById('overlay').style.display = 'none';
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('ambient').play().catch(() => {});
+});
+
+/* ================== สร้าง hotspot 3 แบบจากข้อมูลฉาก ================== */
+function buildHotspots() {
+  const root = document.getElementById('hotspots');
+  const acc = scene.accent || '#166534';
+
+  /* 1) ป้ายความรู้ภาษาไทย (เปิด/ปิดได้ด้วยลูกกลมสีฟ้า) */
+  const panel = document.createElement('a-plane');
+  panel.setAttribute('id', 'infoPanel');
+  panel.setAttribute('position', '0 2.35 -3.6');
+  panel.setAttribute('width', '3.4');
+  panel.setAttribute('height', '2.125');
+  panel.setAttribute('visible', 'true');
+  panel.setAttribute('thai-panel',
+    'title: ' + scene.nameTh +
+    '; body: ' + scene.description +
+    '; bg: #fffbeb; fg: #292524; accent: ' + acc + '; bodySize: 42; titleSize: 58');
+  root.appendChild(panel);
+
+  let panelVisible = true;
+  const infoBtn = hotspotBadge('-0.9 0.85 -3.2', { emoji: '📖', bg: '#0284c7' }, () => {
+    panelVisible = !panelVisible;
+    document.getElementById('infoPanel').setAttribute('visible', panelVisible);
+  });
+  root.appendChild(infoBtn);
+  root.appendChild(label('-0.9 0.35 -3.2', '📖 เปิด/ปิดป้ายความรู้', '#0c4a6e', '#e0f2fe'));
+
+  /* 2) ไปสถานที่ถัดไป — ป้ายวงกลมแสดงภาพจริงของจุดหมาย + สัญลักษณ์ ▶ */
+  if (nextScene) {
+    const nextBtn = hotspotBadge('2.8 1.55 -2.4', { img: nextScene.thumb, play: true }, () => {
+      goTo('scene.html?id=' + encodeURIComponent(nextScene.id));
+    }, '-25');
+    root.appendChild(nextBtn);
+    root.appendChild(label('2.8 1.0 -2.4', '▶ ไป' + nextScene.nameTh, '#14532d', '#dcfce7', '-25'));
+  }
+
+  /* 3) กลับเมนูหลัก */
+  const menuBtn = hotspotBadge('-2.8 1.55 -2.4', { emoji: '🏠', bg: '#ea580c' }, () => {
+    goTo('index.html');
+  }, '25');
+  root.appendChild(menuBtn);
+  root.appendChild(label('-2.8 1.0 -2.4', '◀ กลับเมนูหลัก', '#7c2d12', '#ffedd5', '25'));
+}
+
+/* ป้ายวงกลมลอยขึ้นลง คลิก/จ้องเพื่อสั่งงาน (มีเสียงคลิก) */
+function hotspotBadge(pos, badge, onClick, rotY) {
+  const s = document.createElement('a-circle');
+  s.setAttribute('class', 'clickable');
+  s.setAttribute('hover-highlight', '');
+  s.setAttribute('radius', '0.38');
+  s.setAttribute('position', pos);
+  if (rotY) s.setAttribute('rotation', '0 ' + rotY + ' 0');
+  s.setAttribute('icon-badge',
+    'emoji: ' + (badge.emoji || '') + '; bg: ' + (badge.bg || '#38bdf8') +
+    '; img: ' + (badge.img || '') + '; play: ' + (badge.play ? 'true' : 'false'));
+  const y = parseFloat(pos.split(' ')[1]);
+  s.setAttribute('animation',
+    'property: object3D.position.y; from: ' + y + '; to: ' + (y + 0.2) +
+    '; dir: alternate; dur: 1300; loop: true; easing: easeInOutSine');
+  s.addEventListener('click', () => { playClick(); onClick(); });
+  return s;
+}
+
+/* เปลี่ยนหน้าโดยหน่วงเล็กน้อยให้เสียงคลิกดังจบก่อน */
+function goTo(url) {
+  setTimeout(() => { location.href = url; }, 160);
+}
+
+/* ================== เสียงคลิก (สร้างด้วย Web Audio ไม่ต้องใช้ไฟล์) ================== */
+let audioCtx = null;
+function playClick() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(660, t);
+    o.frequency.exponentialRampToValueAtTime(330, t + 0.12);
+    g.gain.setValueAtTime(0.28, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + 0.15);
+  } catch (e) { /* ถ้าเบราว์เซอร์ไม่รองรับก็ข้ามไป */ }
+}
+
+/* ป้ายชื่อใต้ป้ายวงกลม (ข้อความไทยผ่าน thai-panel)
+   ชื่อยาวจะลดขนาดฟอนต์และตัดขึ้นบรรทัดใหม่ได้โดยไม่ตกขอบ */
+function label(pos, text, bg, fg, rotY) {
+  const p = document.createElement('a-plane');
+  p.setAttribute('position', pos);
+  p.setAttribute('width', '1.7');
+  p.setAttribute('height', '0.51');
+  if (rotY) p.setAttribute('rotation', '0 ' + rotY + ' 0');
+  const size = text.length > 16 ? 42 : 52;
+  p.setAttribute('thai-panel',
+    'title:; body: ' + text + '; width: 640; height: 192; bodySize: ' + size +
+    '; align: center; padding: 24; vCenter: true; bg: ' + bg + '; fg: ' + fg);
+  return p;
+}
+
+/* ================== เคอร์เซอร์จ้องค้าง: แสดงเฉพาะโหมด VR ================== */
+const sceneEl = document.getElementById('scene');
+sceneEl.addEventListener('enter-vr', () => document.getElementById('gazeCursor').setAttribute('visible', 'true'));
+sceneEl.addEventListener('exit-vr', () => document.getElementById('gazeCursor').setAttribute('visible', 'false'));
+
+/* ================== ปุ่มโหมด VR / กลับเมนู + เสียงคลิกทุกปุ่ม ================== */
+document.getElementById('vrBtn').addEventListener('click', () => {
+  Promise.resolve(sceneEl.enterVR()).catch(() => {
+    alert('อุปกรณ์นี้ยังไม่รองรับโหมด VR — ใช้แว่น VR หรือมือถือที่รองรับ WebXR แล้วลองอีกครั้ง');
+  });
+});
+document.getElementById('homeBtn').addEventListener('click', () => goTo('index.html'));
+document.querySelectorAll('.hud-btn, #startBtn').forEach(b =>
+  b.addEventListener('click', playClick));
+
+/* ================== ปุ่มเปิด/ปิดเสียงบรรยากาศ ================== */
+document.getElementById('ambientBtn').addEventListener('click', function () {
+  const a = document.getElementById('ambient');
+  if (a.paused) { a.play(); this.textContent = '🔈 ปิดเสียงบรรยากาศ'; }
+  else { a.pause(); this.textContent = '🔇 เปิดเสียงบรรยากาศ'; }
+});
+
+/* ================== ปุ่มฟังคำบรรยาย ==================
+   ถ้ามีไฟล์ assets/audio/<id>-narration.mp3 จะเล่นไฟล์นั้น
+   ถ้าไม่มี ใช้ Web Speech API (speechSynthesis เสียง th-TH) อ่านข้อความจาก scenes.json */
+const narrateBtn = document.getElementById('narrateBtn');
+narrateBtn.addEventListener('click', () => {
+  if (!scene) return;
+  /* ถ้ากำลังเล่นอยู่ → หยุด */
+  if (narrationAudio && !narrationAudio.paused) { stopNarration(); return; }
+  if (speaking) { stopNarration(); return; }
+
+  fetch(scene.narration, { method: 'HEAD' })
+    .then(r => { if (r.ok) playNarrationFile(); else speakNarration(); })
+    .catch(() => speakNarration());
+});
+
+function playNarrationFile() {
+  narrationAudio = new Audio(scene.narration);
+  narrationAudio.addEventListener('ended', stopNarration);
+  narrationAudio.play();
+  narrateBtn.textContent = '⏹ หยุดคำบรรยาย';
+}
+
+function speakNarration() {
+  if (!('speechSynthesis' in window)) {
+    alert('เบราว์เซอร์นี้ไม่รองรับการอ่านออกเสียง และยังไม่มีไฟล์เสียงบรรยาย');
+    return;
+  }
+  const u = new SpeechSynthesisUtterance(scene.description);
+  u.lang = 'th-TH';
+  const thVoice = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith('th'));
+  if (thVoice) u.voice = thVoice;
+  u.rate = 0.95;
+  u.onend = stopNarration;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+  speaking = true;
+  narrateBtn.textContent = '⏹ หยุดคำบรรยาย';
+}
+
+function stopNarration() {
+  if (narrationAudio) { narrationAudio.pause(); narrationAudio.currentTime = 0; }
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  speaking = false;
+  narrateBtn.textContent = '🔊 ฟังคำบรรยาย';
+}
+
+/* หยุดเสียงทั้งหมดเมื่อออกจากหน้า */
+window.addEventListener('pagehide', stopNarration);
+</script>
+
+</body>
+</html>
